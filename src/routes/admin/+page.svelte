@@ -10,9 +10,9 @@
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
-	let selectedTab = $state('questions');
+	let selectedTab = $state('results');
 	const questionRows = $derived(data.questions as Record<string, unknown>[]);
-	const resultRows = $derived(data.results as Record<string, unknown>[]);
+	const resultRows = $derived(data.history.rows as Record<string, unknown>[]);
 
 	const questionSchema = [
 		createColumn<Record<string, unknown>>('order', { cell: 'number', header: '#', sortable: true }),
@@ -25,24 +25,24 @@
 	];
 
 	const resultSchema = [
-		createColumn<Record<string, unknown>>('id', { cell: 'number', header: 'Run', sortable: true }),
+		createColumn<Record<string, unknown>>('id', { cell: 'text', header: 'Прохождение', sortable: true }),
 		createColumn<Record<string, unknown>>('student', { cell: 'text', header: 'Ученик', sortable: true }),
+		createColumn<Record<string, unknown>>('userId', { cell: 'text', header: 'Telegram ID', sortable: true }),
 		createColumn<Record<string, unknown>>('score', { cell: 'text', header: 'Балл', sortable: true }),
-		createColumn<Record<string, unknown>>('bucket', { cell: 'pill', header: 'Уровень', sortable: true }),
+		createColumn<Record<string, unknown>>('bucket', { cell: 'text', header: 'Результат / режим', sortable: true }),
 		createColumn<Record<string, unknown>>('status', { cell: 'pill', header: 'Статус', sortable: true }),
-		createColumn<Record<string, unknown>>('answers', { cell: 'text', header: 'Ответы', sortable: true }),
-		createColumn<Record<string, unknown>>('started', { cell: 'text', header: 'Старт', sortable: true }),
-		createColumn<Record<string, unknown>>('finished', { cell: 'text', header: 'Финиш', sortable: true }),
+		createColumn<Record<string, unknown>>('answers', { cell: 'text', header: 'Верно / ответов', sortable: true }),
+		createColumn<Record<string, unknown>>('source', { cell: 'text', header: 'Источник', sortable: true }),
+		createColumn<Record<string, unknown>>('started', { cell: 'text', header: 'Старт (UTC)', sortable: true }),
+		createColumn<Record<string, unknown>>('finished', { cell: 'text', header: 'Финиш (UTC)', sortable: true }),
 	];
 
-	const completedCount = $derived(data.results.filter((row) => row.status === 'completed').length);
-	const averageScore = $derived.by(() => {
-		const scores = data.results
-			.map((row) => Number(row.score.split('/')[0]))
-			.filter((score) => Number.isFinite(score));
-		if (scores.length === 0) return '-';
-		return (scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(1);
-	});
+	function pageLink(page: number) {
+		return `/admin?${new URLSearchParams({
+			bot: data.history.filters.bot, status: data.history.filters.status,
+			search: data.history.filters.search, page: String(page),
+		})}`;
+	}
 
 	function handleTabChange(id: string) {
 		selectedTab = id;
@@ -57,9 +57,9 @@
 <main class="admin-page">
 	<header class="admin-header">
 		<div class="admin-title">
-			<div class="admin-kicker">Quiz admin</div>
-			<h1>Панель квеста</h1>
-			<p>Вопросы, прохождения и результаты учеников</p>
+			<div class="admin-kicker">myspanish.space</div>
+			<h1>История ботов</h1>
+			<p>Прохождения и результаты учеников: квест, глаголы и фонетика</p>
 		</div>
 		<div class="admin-user">
 			<span>{data.user?.name}</span>
@@ -70,37 +70,57 @@
 		</div>
 	</header>
 
-	{#if data.loadError}
+	<form class="filters" method="GET" action="/admin" onsubmit={() => { selectedTab = 'results'; }}>
+		<label>Бот
+			<select name="bot" value={data.history.filters.bot}>
+				{#each data.bots as bot}<option value={bot.id}>{bot.label}</option>{/each}
+			</select>
+		</label>
+		<label>Статус
+			<select name="status" value={data.history.filters.status}>
+				<option value="">Все</option>
+				<option value="started">Начато</option>
+				<option value="completed">Завершено</option>
+				<option value="abandoned">Прервано</option>
+			</select>
+		</label>
+		<label>Ученик
+			<input name="search" value={data.history.filters.search} placeholder="@username или Telegram ID" maxlength="100" />
+		</label>
+		<button type="submit">Показать</button>
+	</form>
+
+	{#if data.history.error}
 		<section class="notice" data-kind="warning">
-			<strong>Данные quiz-bot пока недоступны</strong>
-			<span>После применения миграции и деплоя таблицы появятся здесь автоматически.</span>
+			<strong>История «{data.history.bot.label}» сейчас недоступна</strong>
+			<span>Не удалось загрузить данные. Попробуйте обновить страницу позже.</span>
 		</section>
 	{/if}
 
-	<section class="metrics" aria-label="Quiz summary">
+	<section class="metrics" aria-label="Итоги по выбранному боту и фильтрам">
 		<div class="metric">
-			<span>Вопросы</span>
-			<strong>{data.questions.length}</strong>
+			<span>Бот</span>
+			<strong>{data.history.bot.label}</strong>
 		</div>
 		<div class="metric">
 			<span>Прохождения</span>
-			<strong>{data.results.length}</strong>
+			<strong>{data.history.error ? '—' : data.history.total}</strong>
 		</div>
 		<div class="metric">
 			<span>Завершено</span>
-			<strong>{completedCount}</strong>
+			<strong>{data.history.error ? '—' : data.history.completed}</strong>
 		</div>
 		<div class="metric">
-			<span>Средний балл</span>
-			<strong>{averageScore}</strong>
+			<span>Средний балл завершённых</span>
+			<strong>{data.history.average === null ? '—' : `${data.history.average.toFixed(1)}/${data.history.bot.maxScore}`}</strong>
 		</div>
 	</section>
 
 	<section class="workspace">
 		<Tabs selectedId={selectedTab} onValueChange={handleTabChange} class="admin-tabs">
 			<TabList class="admin-tab-list">
-				<Tab id="questions">Вопросы</Tab>
-				<Tab id="results">Результаты</Tab>
+				<Tab id="results">Прохождения</Tab>
+				<Tab id="questions">Вопросы квеста</Tab>
 			</TabList>
 
 			<TabPanels class="admin-panels">
@@ -110,22 +130,35 @@
 							<h2>Вопросы tesoro-v1</h2>
 							<p>{data.questions.length} вопросов · 4 варианта на вопрос</p>
 						</div>
-						<Badge label="D1 content" variant={data.quizDbReady ? 'success' : 'warning'} size="sm" />
 					</div>
 
-					<DataTable data={questionRows} schema={questionSchema} maxHeight="64vh" />
+					{#if data.questionsError}
+						<p role="status">{data.questionsError}</p>
+					{:else}
+						<DataTable data={questionRows} schema={questionSchema} maxHeight="64vh" />
+					{/if}
 				</TabPanel>
 
 				<TabPanel id="results">
 					<div class="panel-head">
 						<div>
-							<h2>Результаты учеников</h2>
-							<p>Последние 100 прохождений</p>
+							<h2>{data.history.bot.label}: прохождения учеников</h2>
+							<p>Все попытки, включая повторные и незавершённые. По {data.history.pageSize} на странице.</p>
 						</div>
-						<Badge label={`${completedCount} completed`} variant="primary" size="sm" />
 					</div>
 
-					<DataTable data={resultRows} schema={resultSchema} maxHeight="64vh" />
+					{#if !data.history.error}
+						{#if resultRows.length}
+							<DataTable data={resultRows} schema={resultSchema} maxHeight="64vh" />
+						{:else}
+							<p role="status">Прохождений по выбранным условиям нет.</p>
+						{/if}
+						<nav class="pagination" aria-label="Страницы истории">
+							{#if data.history.page > 1}<a href={pageLink(data.history.page - 1)}>Назад</a>{/if}
+							<span>Страница {data.history.page} из {data.history.pages} · Найдено: {data.history.total}</span>
+							{#if data.history.page < data.history.pages}<a href={pageLink(data.history.page + 1)}>Далее</a>{/if}
+						</nav>
+					{/if}
 				</TabPanel>
 			</TabPanels>
 		</Tabs>
@@ -145,6 +178,7 @@
 	.admin-header,
 	.metrics,
 	.workspace,
+	.filters,
 	.notice {
 		width: min(1180px, 100%);
 		margin-inline: auto;
@@ -165,7 +199,7 @@
 
 	.admin-kicker {
 		color: var(--color-primary);
-		font-size: 0.78rem;
+		font-size: 0.875rem;
 		font-weight: 800;
 		letter-spacing: 0;
 		text-transform: uppercase;
@@ -232,6 +266,58 @@
 		color: var(--color-muted);
 	}
 
+	.filters {
+		display: flex;
+		align-items: end;
+		flex-wrap: wrap;
+		gap: 0.85rem;
+		margin-bottom: 1rem;
+	}
+
+	.filters label {
+		display: grid;
+		gap: 0.35rem;
+		font-size: 0.875rem;
+		flex: 1 1 180px;
+	}
+
+	.filters input,
+	.filters select,
+	.filters button {
+		min-height: 2.75rem;
+		padding: 0.65rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-surface);
+		color: var(--color-text);
+		font: inherit;
+	}
+
+	.filters select {
+		appearance: none;
+		padding-right: 2.25rem;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2364748b' stroke-width='2'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: right 0.75rem center;
+	}
+
+	.filters button {
+		cursor: pointer;
+		font-weight: 700;
+	}
+
+	.pagination {
+		display: flex;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 1rem;
+		margin-top: 1rem;
+	}
+
+	.pagination a {
+		color: var(--color-primary);
+	}
+
 	.metrics {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -250,7 +336,7 @@
 
 	.metric span {
 		color: var(--color-muted);
-		font-size: 0.82rem;
+		font-size: 0.875rem;
 		font-weight: 700;
 	}
 

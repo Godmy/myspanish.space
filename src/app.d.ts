@@ -20,6 +20,8 @@ declare global {
 			env: {
 				DB: D1Database;
 				QUIZ_DB?: D1Database;
+				TRAINER_DB?: D1Database;
+				PHONETICS_DB?: D1Database;
 				KV: KVNamespace;
 				MEDIA: R2Bucket;
 				AUTH_SECRET?: string;

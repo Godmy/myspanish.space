@@ -40,6 +40,16 @@
       "binding": "QUIZ_DB",
       "database_name": "myspanish-quiz-db",
       "database_id": "90a9dfa5-f1c6-4bfd-86a8-b42426dffa43"
+    },
+    {
+      "binding": "TRAINER_DB",
+      "database_name": "myspanish-verb-trainer-db",
+      "database_id": "dc6e2001-5764-478e-9cba-ff11486f6df8"
+    },
+    {
+      "binding": "PHONETICS_DB",
+      "database_name": "myspanish-phonetics-db",
+      "database_id": "c8fb2ea1-8c6a-42ef-9d33-b2de5b57d92a"
     }
   ],
   "kv_namespaces": [
