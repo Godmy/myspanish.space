@@ -2,6 +2,8 @@ import { error, redirect, type Handle } from '@sveltejs/kit';
 import { clearSessionCookie, readSession, SESSION_COOKIE } from '$lib/server/auth';
 import { LOCALE_COOKIE } from '$lib/localization/const/value/locale-cookie/index';
 import { parseLocale } from '$lib/localization/function/resolve/parse-locale/index';
+import { dev } from '$app/environment';
+import { isLocalBotRequest } from '$lib/server/bot-history-database';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const env = event.platform?.env;
@@ -21,6 +23,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	if (event.url.pathname.startsWith('/admin')) {
+		let clientAddress = '';
+		try { clientAddress = event.getClientAddress(); } catch { /* No local socket identity. */ }
+		if (isLocalBotRequest(dev, event.url, clientAddress)) {
+			const now = Math.floor(Date.now() / 1000);
+			event.locals.user = { sub: 0, name: 'Локальный просмотр', role: 'admin',
+				jti: 'local-bot-history', iat: now, exp: now + 3600 };
+		}
 		if (!event.locals.user) {
 			redirect(302, '/login');
 		}

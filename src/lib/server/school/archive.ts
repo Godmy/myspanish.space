@@ -59,5 +59,37 @@ export function archiveView(service: SchoolService, user: User, folderId?: strin
  if(folderId&&!folder)throw new SchoolError(404,'Папка не найдена.');
  const folders=db.all('SELECT f.*,(SELECT COUNT(*) FROM school.archive_folders ch WHERE ch.parent_id=f.id) children FROM school.archive_folders f WHERE '+(folder?'parent_id=?':'parent_id IS NULL')+' AND '+allowed+' ORDER BY title',...(folder?[folder.id]:[]));
  const runs=user.role==='admin'?db.all('SELECT * FROM school.archive_import_runs ORDER BY created_at DESC LIMIT 5').map(r=>({...r,report:JSON.parse(r.report)})):[];
- return {folder,folders,runs,totals:{materials:db.one('SELECT COUNT(*) n FROM school.archive_materials')?.n??0,programs:db.one('SELECT COUNT(*) n FROM school.archive_programs')?.n??0,lessons:db.one('SELECT COUNT(*) n FROM school.lessons WHERE id LIKE ?', 'pack:%')?.n??0}};
+ return {folder,folders,runs,tree:archiveTree(service,allowed),totals:{materials:db.one('SELECT COUNT(*) n FROM school.archive_materials')?.n??0,programs:db.one('SELECT COUNT(*) n FROM school.archive_programs')?.n??0,lessons:db.one('SELECT COUNT(*) n FROM school.lessons WHERE id LIKE ?', 'pack:%')?.n??0}};
+}
+
+const KIND_LABEL: Record<string, string> = {document:'Документ',image:'Изображение',audio:'Аудио',video:'Видео',presentation:'Презентация',archive:'Архив',other:'Другое'};
+const REVIEW_LABEL: Record<string, string> = {unreviewed:'Не разобран',inventory_only:'Только опись',fragment_reviewed:'Разобран фрагмент',assembled_trial:'Собран в комплект'};
+const DISPOSITION_LABEL: Record<string, string> = {catalog:'Каталог',staff:'Только для сотрудников',technical:'Служебный',quarantine:'На разборе'};
+const PURPOSE_LABEL: Record<string, string> = {root:'Источник',learning:'Учебные',methodology:'Методика',marketing:'Продвижение',evidence:'Результаты',technical:'Служебные',quarantine:'На разбор'};
+
+function size(bytes: unknown) {
+ const n=Number(bytes);if(!Number.isFinite(n)||n<=0)return null;
+ const units=['Б','КБ','МБ','ГБ'];let value=n,unit=0;while(value>=1024&&unit<units.length-1){value/=1024;unit++;}
+ return `${value<10&&unit?value.toFixed(1):Math.round(value)} ${units[unit]}`;
+}
+
+/**
+ * Flat read-only rows for the stylist tree catalog: folders and materials share one `parent_id` tree.
+ * Plain SQL over the SchoolService store, so it runs the same on Node SQLite (VPS) and the Durable Object (Cloudflare).
+ */
+export function archiveTree(service: SchoolService, allowed: string) {
+ const db=service.db;
+ const folders=db.all('SELECT id,parent_id,title,relative_path,purpose FROM school.archive_folders WHERE '+allowed+' ORDER BY title');
+ const visible=new Set(folders.map(f=>String(f.id)));
+ const rows: Row[]=folders.map(f=>({id:f.id,parent_id:f.parent_id&&visible.has(String(f.parent_id))?f.parent_id:null,caption:f.title,type:PURPOSE_LABEL[f.purpose]??f.purpose,path:f.relative_path||null,format:null,size:null,direction:null,review:null,disposition:null,rights:null,url:null}));
+ const materials=db.all('SELECT m.id,m.title,m.format,m.bytes,m.relative_path,a.folder_id,a.metadata FROM school.archive_materials a JOIN school.materials m ON m.id=a.material_id ORDER BY m.title');
+ for(const m of materials){
+  if(!visible.has(String(m.folder_id)))continue;
+  let meta: Row={};try{meta=JSON.parse(String(m.metadata));}catch{}
+  const direction=Array.isArray(meta.terms)?meta.terms.find((t:Row)=>t?.term?.kind==='direction')?.term?.title??null:null;
+  rows.push({id:m.id,parent_id:m.folder_id,caption:m.title,type:KIND_LABEL[meta.kind]??'Файл',path:m.relative_path,format:m.format||null,size:size(m.bytes),direction,
+   review:REVIEW_LABEL[meta.source_review]??meta.source_review??null,disposition:DISPOSITION_LABEL[meta.disposition]??meta.disposition??null,
+   rights:meta.rights==='unknown'?'Не выяснены':meta.rights??null,url:'/staff/library/'+encodeURIComponent(String(m.id))});
+ }
+ return rows;
 }

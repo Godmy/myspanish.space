@@ -1,4 +1,4 @@
-import type { D1Database } from '@cloudflare/workers-types';
+import type { HistoryDatabase } from './bot-history-database.ts';
 
 export const bots = [
 	{ id: 'quiz', label: 'Квест', name: 'quiz-bot', binding: 'QUIZ_DB', maxScore: 12 },
@@ -7,7 +7,7 @@ export const bots = [
 ] as const;
 
 export type BotId = (typeof bots)[number]['id'];
-export type BotDatabases = Partial<Record<(typeof bots)[number]['binding'], D1Database>>;
+export type BotDatabases = Partial<Record<(typeof bots)[number]['binding'], HistoryDatabase>>;
 export type HistoryRow = {
 	id: string | number;
 	student: string;
@@ -73,9 +73,9 @@ export async function loadBotHistory(env: BotDatabases | undefined, params: URLS
 	const filters = historyFilters(params);
 	const bot = bots.find((item) => item.id === filters.bot)!;
 	const db = env?.[bot.binding];
-	const pageSize = 50;
+	const pageSize = 100;
 	const empty = {
-		filters, bot, rows: [] as HistoryRow[], total: 0, completed: 0,
+		filters, bot, rows: [] as HistoryRow[], total: 0, users: 0, completed: 0,
 		average: null as number | null, page: 1, pages: 1, pageSize,
 		error: null as 'binding-missing' | 'unavailable' | null,
 	};
@@ -93,9 +93,10 @@ export async function loadBotHistory(env: BotDatabases | undefined, params: URLS
 		${clauses.length ? 'WHERE ' + clauses.join(' AND ') : ''}`;
 	try {
 		const summary = await db.prepare(`SELECT COUNT(*) AS total,
+			COUNT(DISTINCT COALESCE(user_id, chat_id)) AS users,
 			COALESCE(SUM(status = 'completed'), 0) AS completed,
 			AVG(CASE WHEN status = 'completed' THEN score END) AS average FROM (${query})`)
-			.bind(...values).first<{ total: number; completed: number; average: number | null }>();
+			.bind(...values).first<{ total: number; users: number; completed: number; average: number | null }>();
 		if (!summary) throw new Error('Missing history summary');
 		const pages = Math.max(1, Math.ceil(summary.total / pageSize));
 		const page = Math.min(filters.page, pages);

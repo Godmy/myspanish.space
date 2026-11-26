@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
-import type { D1Database } from '@cloudflare/workers-types';
+import { dev } from '$app/environment';
+import { isLocalBotRequest, type HistoryDatabase } from '$lib/server/bot-history-database';
 import { bots, loadBotHistory } from '$lib/server/bot-history';
 
 export type AdminQuestionRow = {
@@ -35,7 +36,7 @@ function formatDate(value: string | null): string {
 	return value.replace('T', ' ').replace(/\.\d+Z?$/, '').replace(/Z$/, '');
 }
 
-async function loadQuestions(db: D1Database): Promise<AdminQuestionRow[]> {
+async function loadQuestions(db: HistoryDatabase): Promise<AdminQuestionRow[]> {
 	const res = await db
 		.prepare(
 			`SELECT
@@ -69,20 +70,30 @@ async function loadQuestions(db: D1Database): Promise<AdminQuestionRow[]> {
 	}));
 }
 
-export const load: PageServerLoad = async ({ locals, platform, url }) => {
-	const historyPromise = loadBotHistory(platform?.env, url.searchParams);
-	const db = platform?.env.QUIZ_DB;
+export const load: PageServerLoad = async ({ locals, platform, url, getClientAddress }) => {
+	let clientAddress = '';
+	try { clientAddress = getClientAddress(); } catch { /* Not a loopback request. */ }
+	const localPreview = isLocalBotRequest(dev, url, clientAddress);
+	const local = localPreview ? await (await import('$lib/server/bot-history-local')).openLocalBotHistory() : null;
+	const databases = localPreview ? local?.env : platform?.env;
+	const historyPromise = loadBotHistory(databases, url.searchParams);
+	const db = databases?.QUIZ_DB;
 	let questions: AdminQuestionRow[] = [];
 	let questionsError: string | null = null;
-	if (db) {
-		try {
-			questions = await loadQuestions(db);
-		} catch (err) {
-			console.error('admin quiz questions load failed', err);
+	try {
+		if (db) {
+			try {
+				const available = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='quiz_questions'").first();
+				if (available) questions = await loadQuestions(db);
+				else questionsError = 'В базе квеста пока нет отдельного справочника вопросов.';
+			} catch (err) {
+				console.error('admin quiz questions load failed', err);
+				questionsError = 'Вопросы квеста сейчас недоступны.';
+			}
+		} else {
 			questionsError = 'Вопросы квеста сейчас недоступны.';
 		}
-	} else {
-		questionsError = 'Вопросы квеста сейчас недоступны.';
-	}
-	return { user: locals.user, bots, history: await historyPromise, questions, questionsError };
+		return { user: locals.user, bots, history: await historyPromise, questions, questionsError,
+			localPreview, snapshotAt: local?.manifest?.fetchedAt ?? null, snapshotError: local?.error ?? null };
+	} finally { local?.close(); }
 };

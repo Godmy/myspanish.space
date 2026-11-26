@@ -1,0 +1,41 @@
+{
+  "user": null,
+  "bots": [
+    {
+      "id": "quiz",
+      "label": "Квест",
+      "name": "quiz-bot",
+      "binding": "QUIZ_DB",
+      "maxScore": 12
+    }
+  ],
+  "history": {
+    "filters": {
+      "bot": "quiz",
+      "status": "",
+      "search": "",
+      "page": 1
+    },
+    "bot": {
+      "id": "quiz",
+      "label": "Квест",
+      "name": "quiz-bot",
+      "binding": "QUIZ_DB",
+      "maxScore": 12
+    },
+    "rows": [],
+    "total": 0,
+    "users": 0,
+    "completed": 0,
+    "average": null,
+    "page": 1,
+    "pages": 1,
+    "pageSize": 100,
+    "error": null
+  },
+  "questions": [],
+  "questionsError": null,
+  "localPreview": true,
+  "snapshotAt": null,
+  "snapshotError": null
+}

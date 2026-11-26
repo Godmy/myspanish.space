@@ -49,25 +49,25 @@ test('quiz history works before the content migration, preserves retakes and fil
 test('trainer retains partial answers, max score and mode, with bounded stable pagination', async t => {
 	const { native, db } = fixture('verb-trainer-bot');
 	t.after(() => native.close());
-	for (let i = 1; i <= 53; i++) native.prepare(`INSERT INTO trainer_runs
+	for (let i = 1; i <= 103; i++) native.prepare(`INSERT INTO trainer_runs
 		(chat_id, tg_user_id, mode, started_at) VALUES (?, ?, 'nohints', '2026-11-23 10:00:00')`).run(i, i);
 	native.exec(`UPDATE trainer_runs SET status = 'completed', score = 30, verbs_mastered = 10,
 		finished_at = '2026-11-23 11:00:00' WHERE id = 1;
 		INSERT INTO trainer_answers (run_id, chat_id, step_no, verb_key, chosen_idx, correct_idx, is_correct)
-		VALUES (53, 53, 0, 'tener', 1, 1, 1), (53, 53, 1, 'tener', 0, 1, 0);`);
+		VALUES (103, 103, 0, 'tener', 1, 1, 1), (103, 103, 1, 'tener', 0, 1, 0);`);
 	const first = await loadBotHistory({ TRAINER_DB: db }, new URLSearchParams('bot=trainer'));
 	assert.equal(first.error, null);
-	assert.equal(first.rows.length, 50);
-	assert.equal(first.total, 53);
+	assert.equal(first.rows.length, 100);
+	assert.equal(first.total, 103);
 	assert.equal(first.average, 30);
 	assert.equal(first.rows[0]?.score, '30/30');
 	assert.match(first.rows[0]!.bucket, /10\/10/);
-	assert.equal(first.rows.find(r => r.id === 53)?.answers, '1/2');
-	assert.equal(first.rows.find(r => r.id === 53)?.bucket, 'Без подсказок');
+	assert.equal(first.rows.find(r => r.id === 103)?.answers, '1/2');
+	assert.equal(first.rows.find(r => r.id === 103)?.bucket, 'Без подсказок');
 	const last = await loadBotHistory({ TRAINER_DB: db }, new URLSearchParams('bot=trainer&page=999'));
 	assert.equal(last.page, 2);
 	assert.equal(last.rows.length, 3);
-	assert.equal(new Set([...first.rows, ...last.rows].map(r => r.id)).size, 53);
+	assert.equal(new Set([...first.rows, ...last.rows].map(r => r.id)).size, 103);
 });
 
 test('phonetics distinguishes completed, superseded and active attempts of the same user', async t => {

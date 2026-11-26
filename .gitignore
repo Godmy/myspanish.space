@@ -56,3 +56,6 @@ production.env
 # Source archive exports stay private and are uploaded through authenticated import.
 .school-import/
 .school-transfer/
+
+# Private, read-only production bot snapshots for local UI work
+.bot-history/

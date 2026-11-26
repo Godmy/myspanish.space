@@ -18,6 +18,7 @@ export default defineConfig({
 		strictPort: true,
 		fs: {
 			allow: [searchForWorkspaceRoot(projectRoot), builtLibrary],
+			deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.bot-history/**']
 		}
 	}
 });
