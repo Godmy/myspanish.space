@@ -1712,7 +1712,7 @@ __metadata:
     "@sveltejs/kit": "npm:^2.70.3"
     "@sveltejs/vite-plugin-svelte": "npm:^7.1.2"
     "@types/node": "npm:^26.5.0"
-    stylist-svelte: "portal:../../stylist-svelte"
+    stylist-svelte: "portal:../../.stylist/lib/stylist-svelte"
     svelte: "npm:^5.56.1"
     svelte-check: "npm:^4.6.0"
     typescript: "npm:^6.0.3"
@@ -2167,9 +2167,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stylist-svelte@portal:../../stylist-svelte::locator=myspanish-space%40workspace%3A.":
+"stylist-svelte@portal:../../.stylist/lib/stylist-svelte::locator=myspanish-space%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "stylist-svelte@portal:../../stylist-svelte::locator=myspanish-space%40workspace%3A."
+  resolution: "stylist-svelte@portal:../../.stylist/lib/stylist-svelte::locator=myspanish-space%40workspace%3A."
   dependencies:
     marked: "npm:^17.0.0"
   peerDependencies:

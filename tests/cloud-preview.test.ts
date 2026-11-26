@@ -28,7 +28,7 @@ test('preview exposes all school documents and preserves versioned enquiry conse
  const store = new PreviewSqlStore(storage as any, schema);
  seedSchool(store);
  const service = new SchoolService(store, true);
- const legal = JSON.parse(readFileSync('../../stylist-svelte/modules/business/spanish/data/json/school-legal-documents/index.json', 'utf8'));
+ const legal = JSON.parse(readFileSync(new URL(import.meta.resolve('stylist-svelte/spanish/data/json/school-legal-documents/index.json')), 'utf8'));
  for (const slug of Object.keys(legal.documents)) {
   const path = '/legal/' + slug;
   assert.equal(buildSchoolView(service, null, path, new URLSearchParams()).school.path, path);

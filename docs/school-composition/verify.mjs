@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve, relative } from 'node:path';
 import plan from './composition.mjs';
 
 const workspace = fileURLToPath(new URL('../../../../', import.meta.url));
-const library = resolve(workspace, 'stylist-svelte');
-const { moduleSources } = await import(new URL('../../../../stylist-svelte/scripts/prepare-module-sources.mjs', import.meta.url));
+const library = resolve(process.env.STYLIST_SOURCE_ROOT || resolve(workspace, '../vps/stylist/stylist-svelte'));
+const { moduleSources } = await import(pathToFileURL(resolve(library, 'scripts/prepare-module-sources.mjs')).href);
 const sources = moduleSources(library, { modules: 'all', exclude: '' });
 const manifest = JSON.parse(readFileSync(resolve(library, 'modules/sandbox/domain/data/json/domain-component-manifest/index.full.json'), 'utf8')).tree;
 const ids = new Set();

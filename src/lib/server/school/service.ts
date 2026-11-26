@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { resolve } from 'node:path';
 import type { SchoolStore } from './store.ts';
-import schoolLegalDocuments from '../../../../../../stylist-svelte/modules/business/spanish/data/json/school-legal-documents/index.json' with { type: 'json' };
+import schoolLegalDocuments from 'stylist-svelte/spanish/data/json/school-legal-documents/index.json' with { type: 'json' };
 import { SchoolError, type User, type Row, type Exercise } from './types.ts';
 
 export class SchoolService {

@@ -1,27 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// The board code imports library sources through `$stylist/<domain>/…` like the site does in Vite.
-const stylistRoot = resolve(import.meta.dirname, '../../../stylist-svelte');
-const { moduleAliases } = await import(
-	pathToFileURL(join(stylistRoot, 'scripts/prepare-module-sources.mjs')).href
-);
-const aliases = Object.entries(moduleAliases(stylistRoot) as Record<string, string>)
-	.filter(([key]) => key.startsWith('$stylist/'))
-	.sort(([a], [b]) => b.length - a.length);
+// Match the site's aliases, using only the installed full package.
+const libraryRoot = new URL('./', pathToFileURL(createRequire(import.meta.url).resolve('stylist-svelte')));
 registerHooks({
 	resolve(specifier, context, next) {
-		const alias = aliases.find(([key]) => specifier === key || specifier.startsWith(`${key}/`));
-		if (!alias) return next(specifier, context);
-		let path = alias[1] + specifier.slice(alias[0].length);
-		if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.ts');
-		else if (!/\.[cm]?[jt]s$/.test(path)) path += '.ts';
-		return next(pathToFileURL(path).href, context);
+		const url = specifier.startsWith('$stylist/')
+			? new URL(specifier.slice('$stylist/'.length), libraryRoot)
+			: context.parentURL?.startsWith(libraryRoot.href) && specifier.startsWith('.')
+				? new URL(specifier, context.parentURL) : null;
+		if (url) {
+			for (const candidate of [url, new URL(url.href + '.js'), new URL(url.href + '/index.js')]) {
+				if (existsSync(candidate) && statSync(candidate).isFile()) return { url: candidate.href, shortCircuit: true };
+			}
+		}
+		return next(specifier, context);
 	}
 });
 

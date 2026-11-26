@@ -1,4 +1,4 @@
-import demo from '../../../../../../stylist-svelte/modules/business/spanish/data/json/spanish-beginner-demo/index.json' with { type: 'json' };
+import demo from 'stylist-svelte/spanish/data/json/spanish-beginner-demo/index.json' with { type: 'json' };
 import { randomUUID, createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import type { SchoolStore } from './store.ts';
