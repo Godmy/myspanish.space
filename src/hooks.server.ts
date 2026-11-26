@@ -1,6 +1,7 @@
 import { error, redirect, type Handle } from '@sveltejs/kit';
 import { clearSessionCookie, readSession, SESSION_COOKIE } from '$lib/server/auth';
-import { LOCALE_COOKIE, parseLocale } from '$lib/locale';
+import { LOCALE_COOKIE } from '$lib/localization/const/value/locale-cookie/index';
+import { parseLocale } from '$lib/localization/function/resolve/parse-locale/index';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const env = event.platform?.env;
@@ -21,7 +22,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	if (event.url.pathname.startsWith('/admin')) {
 		if (!event.locals.user) {
-			redirect(302, '/auth/login');
+			redirect(302, '/login');
 		}
 		if (event.locals.user.role !== 'admin') {
 			error(403, 'Forbidden');

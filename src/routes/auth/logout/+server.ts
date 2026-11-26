@@ -6,5 +6,5 @@ export const GET: RequestHandler = async ({ cookies, locals, platform }) => {
 		KV: platform?.env?.KV,
 	});
 	clearSessionCookie(cookies);
-	redirect(302, '/auth/login');
+	redirect(302, '/login');
 };

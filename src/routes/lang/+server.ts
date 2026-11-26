@@ -1,5 +1,6 @@
 import { redirect, type RequestHandler } from '@sveltejs/kit';
-import { LOCALE_COOKIE, parseLocale } from '$lib/locale';
+import { LOCALE_COOKIE } from '$lib/localization/const/value/locale-cookie/index';
+import { parseLocale } from '$lib/localization/function/resolve/parse-locale/index';
 
 /** Language switch of the menu: stores the `lang` cookie and returns to the same page. */
 export const POST: RequestHandler = async ({ request, cookies }) => {

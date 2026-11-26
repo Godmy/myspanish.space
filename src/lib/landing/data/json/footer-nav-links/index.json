@@ -1,0 +1,26 @@
+[
+  {
+    "href": "#for-whom",
+    "label": "Для кого"
+  },
+  {
+    "href": "#author",
+    "label": "Автор"
+  },
+  {
+    "href": "#program",
+    "label": "Программа"
+  },
+  {
+    "href": "#price",
+    "label": "Стоимость"
+  },
+  {
+    "href": "#faq",
+    "label": "FAQ"
+  },
+  {
+    "href": "/directions",
+    "label": "Детям"
+  }
+]
